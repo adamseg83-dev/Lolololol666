@@ -122,7 +122,10 @@ public class SDLOpenTouch
         // swap-buffer callback. The GLES framebuffer takes its size from
         // vid_defwidth/vid_defheight (desktop default 640x480), so pass the
         // fixed landscape size, like Delta Touch's $W/$H substitution does.
-        args += " +set vid_preferbackend 2 +set vid_fullscreen 1"
+        if (!args.contains("vid_preferbackend")) {
+            args += " +set vid_preferbackend 0";
+        }
+        args += " +set vid_fullscreen 1"
                 + " +set vid_defwidth " + fbWidth
                 + " +set vid_defheight " + fbHeight;
 
