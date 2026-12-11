@@ -1,0 +1,42 @@
+name: Build UZDoom Android APK
+
+on:
+  push:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK 36, CMake & NDK
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.0.12077973"
+
+      - name: Fix gradle.properties Mac Java path & permissions
+        run: |
+          sed -i '/^org.gradle.java.home=/d' gradle.properties
+          chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew :doom:assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: uzdoom-debug-apk
+          path: doom/build/outputs/apk/debug/*.apk
