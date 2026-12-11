@@ -51,8 +51,6 @@ class LaunchState(private val activity: Activity) {
     /** First-run unpack + initial scan. Replaces the legacy 10-second restart hack. */
     suspend fun initialize() {
         if (initialized) return
-        // A failed unpack used to launch the engine into a native crash with missing data;
-        // now it surfaces an error and leaves [initialized] false so a retry re-runs.
         val firstRun = !File(baseDir, "firstrun").exists()
         if (firstRun) isPreparing = true
         try {
@@ -78,7 +76,6 @@ class LaunchState(private val activity: Activity) {
     }
 
     suspend fun refreshGames() {
-        // Scan order (filesystem order) is what the legacy int "last_iwad" indexed into.
         val scanOrder = withContext(Dispatchers.IO) { scanIwads(baseDir) }
         games = scanOrder.sortedBy { it.file.lowercase() }
 
@@ -86,7 +83,6 @@ class LaunchState(private val activity: Activity) {
         val lastIndex = AppSettings.getIntOption(activity, "last_iwad", -1)
         selectedGame = games.find { it.file == lastName }
             ?: scanOrder.getOrNull(lastIndex)
-        // Drop selected mods whose files were removed since last time.
         selectedMods.removeAll { !File("$baseDir/${it.relPath}").exists() }
     }
 
@@ -110,7 +106,6 @@ class LaunchState(private val activity: Activity) {
 
     // --- Load order ---------------------------------------------------------
 
-    /** Moves a selected add-on by one position; load order is the command-line order. */
     fun moveMod(index: Int, up: Boolean) {
         val target = if (up) index - 1 else index + 1
         if (index !in selectedMods.indices || target !in selectedMods.indices) return
@@ -120,13 +115,11 @@ class LaunchState(private val activity: Activity) {
 
     // --- Profiles -----------------------------------------------------------
 
-    /** Saved loadouts for the currently selected IWAD (empty when no game is selected). */
     fun profilesForCurrentGame(): List<LaunchProfile> {
         val game = selectedGame ?: return emptyList()
         return ProfileStore.forIwad(activity, game.file)
     }
 
-    /** Saves the current selection (mods in order + extra args) as a named profile. */
     fun saveProfile(name: String) {
         val game = selectedGame ?: return
         ProfileStore.save(
@@ -142,7 +135,6 @@ class LaunchState(private val activity: Activity) {
 
     fun deleteProfile(profile: LaunchProfile) = ProfileStore.delete(activity, profile)
 
-    /** Restores a profile: selects its IWAD, then its add-ons (dropping any now-missing) and args. */
     fun applyProfile(profile: LaunchProfile) {
         games.find { it.file == profile.iwadName }?.let { selectGame(it) }
         selectedMods.clear()
@@ -163,22 +155,13 @@ class LaunchState(private val activity: Activity) {
         isLaunching = true
         try {
             withContext(Dispatchers.IO) {
-                // UZDoom 5.0 (__MOBILE__) loads its base data from ./res relative to
-                // the game dir: res/uzdoom.pk3 (BASEWAD) + res/uzdoom_game_support.pk3
-                // (OPTIONALWAD, also carries IWADINFO). See engine src/version.h.
                 Utils.copyAsset(activity, "uzdoom.pk3", "$base/res")
                 Utils.copyAsset(activity, "uzdoom_game_support.pk3", "$base/res")
                 Utils.copyAsset(activity, "game_widescreen_gfx.pk3", base)
-                // Autoload extras are searched via $PROGDIR (= the game dir).
                 Utils.copyAsset(activity, "lights.pk3", base)
                 Utils.copyAsset(activity, "brightmaps.pk3", base)
-                // Optional blood/particles add-on. The engine only autoloads the three
-                // hardcoded pk3 names above, so this one is inert unless we pass it with
-                // -file (done below when the toggle is on).
                 Utils.copyAsset(activity, "extras_gore.pk3", base)
                 Utils.copyAsset(activity, "mobile_relite_neon.pk3", base)
-                // fluid_patchset gzdoom.sf2 resolves against the game dir; also
-                // expose it in soundfonts/ for the engine's sound-font menu.
                 Utils.copyAsset(activity, "gzdoom.sf2", base)
                 Utils.copyAsset(activity, "gzdoom.sf2", "$base/soundfonts")
             }
@@ -199,24 +182,14 @@ class LaunchState(private val activity: Activity) {
 
         AppSettings.setStringOption(activity, "last_tab", "Freedoom")
 
-        // Optional add-on: append the bundled gore/particles pk3 via -file when enabled.
-        // Composed here (not in buildLaunchArgs) so the byte-identical legacy command-line
-        // contract and its golden test stay untouched. extras_gore.pk3 ships its own
-        // CVAR defaults + options menu, so no +set cvars are forced.
         val goreArgs = if (AppSettings.getBoolOption(activity, "enable_gore_mod", false))
             "-file extras_gore.pk3 " else ""
 
+        val forgeArgs = "-file mobile_relite_neon.pk3 "
 
-        
-
-        // Optional in-launcher engine settings (FOV, gamma, crosshair, volumes…) rendered
-        // as +set/+fov args. Composed here (not in buildLaunchArgs) for the same reason as
-        // goreArgs. Placed before extraArgs so a user-typed +set on the args field still wins.
         val engineArgs = if (AppSettings.getBoolOption(activity, EngineOptions.KEY_ENABLED, false))
             buildEngineCvarArgs(EngineOptions.fromPrefs(activity)) else ""
 
-        // Begin a play session for the local stats screen; closed when the user returns
-        // to the launcher (see MainScreen's PLAY-route effect).
         com.msa.freedoom.ui.stats.StatsStore.recordLaunch(activity)
 
         val intent = Intent(activity, Game::class.java).apply {
@@ -225,7 +198,7 @@ class LaunchState(private val activity: Activity) {
             putExtra("res_div", AppSettings.getIntOption(activity, "gzdoom_res_div", 1))
             putExtra("game_path", base)
             putExtra("game", "com.msa.freedoom")
-            putExtra("args", buildLaunchArgs(game.iwadArgs, buildModArgs(selectedMods) + goreArgs + engineArgs, extraArgs, base))
+            putExtra("args", buildLaunchArgs(game.iwadArgs, buildModArgs(selectedMods) + forgeArgs + goreArgs + engineArgs, extraArgs, base))
         }
         activity.startActivity(intent)
     }
