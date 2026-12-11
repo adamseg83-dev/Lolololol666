@@ -176,6 +176,7 @@ class LaunchState(private val activity: Activity) {
                 // hardcoded pk3 names above, so this one is inert unless we pass it with
                 // -file (done below when the toggle is on).
                 Utils.copyAsset(activity, "extras_gore.pk3", base)
+                Utils.copyAsset(activity, "mobile_relite_neon.pk3", base)
                 // fluid_patchset gzdoom.sf2 resolves against the game dir; also
                 // expose it in soundfonts/ for the engine's sound-font menu.
                 Utils.copyAsset(activity, "gzdoom.sf2", base)
@@ -204,6 +205,9 @@ class LaunchState(private val activity: Activity) {
         // CVAR defaults + options menu, so no +set cvars are forced.
         val goreArgs = if (AppSettings.getBoolOption(activity, "enable_gore_mod", false))
             "-file extras_gore.pk3 " else ""
+
+
+        
 
         // Optional in-launcher engine settings (FOV, gamma, crosshair, volumes…) rendered
         // as +set/+fov args. Composed here (not in buildLaunchArgs) for the same reason as
