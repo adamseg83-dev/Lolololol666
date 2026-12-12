@@ -312,12 +312,31 @@ PPGLTexture FGLRenderBuffers::Create2DTexture(const char *name, GLuint format, i
 	default: I_FatalError("Unknown format passed to FGLRenderBuffers.Create2DTexture");
 	}
 
-#ifdef __MOBILE__ // FIXME
+#ifdef __MOBILE__
 	if (format == GL_RGBA16F)
 	{
-		format = GL_RGBA;
-		dataformat = GL_RGBA;
-		datatype = GL_UNSIGNED_BYTE;
+		bool hasFloatFbo = false;
+		GLint numExt = 0;
+		glGetIntegerv(GL_NUM_EXTENSIONS, &numExt);
+		for (GLint i = 0; i < numExt; i++)
+		{
+			const char* ext = (const char*)glGetStringi(GL_EXTENSIONS, i);
+			if (ext && (strcmp(ext, "GL_EXT_color_buffer_float") == 0 || strcmp(ext, "GL_EXT_color_buffer_half_float") == 0))
+			{
+				hasFloatFbo = true;
+				break;
+			}
+		}
+		if (hasFloatFbo)
+		{
+			datatype = 0x140B; // GL_HALF_FLOAT
+		}
+		else
+		{
+			format = GL_RGBA;
+			dataformat = GL_RGBA;
+			datatype = GL_UNSIGNED_BYTE;
+		}
 	}
 
 	// Mobile does not have GL_RGBA16_SNORM so convert to GL_RGBA8_SNORM
