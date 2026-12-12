@@ -126,9 +126,18 @@ fun OptionsScreen(modifier: Modifier = Modifier) {
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { showDirPicker = true }) {
-                        Text(stringResource(R.string.choose_button_text))
-                    }
+                    Button(onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                            )
+                        } else {
+                            showDirPicker = true
+                        }
+                    }) {
                     OutlinedButton(onClick = {
                         AppSettings.resetBaseDir(context)
                         updateBaseDir(AppSettings.freedoomBaseDir.orEmpty())
