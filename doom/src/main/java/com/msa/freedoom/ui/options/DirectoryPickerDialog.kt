@@ -1,5 +1,6 @@
 package com.msa.freedoom.ui.options
 
+import android.os.Environment
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -99,7 +100,11 @@ fun DirectoryPickerDialog(
                 Spacer(Modifier.size(8.dp))
                 Text(currentDir, style = monospaceBody())
                 Spacer(Modifier.size(12.dp))
-
+TextButton(onClick = {
+                    currentDir = Environment.getExternalStorageDirectory().absolutePath
+                }) {
+                    Text("Jump to Internal Storage (/storage/emulated/0)")
+                }
                 LazyColumn(Modifier.weight(1f)) {
                     item {
                         DirRow(name = "..", onClick = ::navigateUp)
