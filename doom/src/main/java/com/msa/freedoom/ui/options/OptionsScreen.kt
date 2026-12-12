@@ -138,6 +138,8 @@ fun OptionsScreen(modifier: Modifier = Modifier) {
                             showDirPicker = true
                         }
                     }) {
+                        Text(stringResource(R.string.choose_button_text))
+                    }
                     OutlinedButton(onClick = {
                         AppSettings.resetBaseDir(context)
                         updateBaseDir(AppSettings.freedoomBaseDir.orEmpty())
