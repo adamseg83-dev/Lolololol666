@@ -32,6 +32,13 @@ jobs:
           sed -i '/^org.gradle.java.home=/d' gradle.properties
           chmod +x gradlew
 
+- name: Rebuild uzdoom.pk3 & Native Engine
+        env:
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.0.12077973
+        run: |
+          chmod +x build_native.sh
+          ./build_native.sh
+          (cd doom/src/main/jni/engine/gzdoom/wadsrc/static && zip -qr ../../../../../../../assets/uzdoom.pk3 .)
       - name: Build Debug APK
         run: ./gradlew :doom:assembleDebug --no-daemon
 
